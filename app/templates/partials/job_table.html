@@ -1,0 +1,27 @@
+<table>
+  <tr><th>ID</th><th>Status</th><th>Topic</th><th>Preview</th><th>Created</th><th>Actions</th></tr>
+  {% for j in jobs %}
+  <tr>
+    <td>{{j.id}}</td>
+    <td>{{j.status}}</td>
+    <td>{{j.topic_id}}</td>
+    <td>{% if j.video_path %}<a href="/file?path={{ j.video_path }}" target="_blank">open video</a>{% else %}-{% endif %}</td>
+    <td>{{j.created_at}}</td>
+    <td>
+      {% if j.video_path and j.page_id and j.status in ['draft','generated'] %}
+      <form method="post" action="/manual/{{j.id}}/queue" class="inline-actions">
+        <input type="hidden" name="action" value="publish_now" />
+        <button type="submit">Publish now</button>
+      </form>
+      <form method="post" action="/manual/{{j.id}}/queue" class="inline-actions">
+        <input type="hidden" name="action" value="schedule" />
+        <input type="datetime-local" name="schedule_at" required />
+        <button type="submit">Schedule</button>
+      </form>
+      {% else %}
+      -
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>

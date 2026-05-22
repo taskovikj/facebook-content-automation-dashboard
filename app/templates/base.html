@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FB Content Automation</title>
+  <link rel="stylesheet" href="/static/css/app.css" />
+</head>
+<body>
+  <header>
+    <h1>FB Content Automation</h1>
+    <nav>
+      <a href="/">Dashboard</a>
+      <a href="/pages">Facebook Pages</a>
+      <a href="/topics">Topics</a>
+      <a href="/assets">Stock Videos</a>
+      <a href="/generate">Generate</a>
+      <a href="/manual">Manual Generate</a>
+      <a href="/library">Created Videos</a>
+      <a href="/video-shorts">Video Shorts Generator</a>
+      <a href="/queue">Queue</a>
+      <a href="/profiles">Page Profiles</a>
+      <a href="/cron-manager">Cron Manager</a>
+      <a href="/credentials">Credentials</a>
+      <a href="/settings">Settings</a>
+      <a href="/logs">Logs</a>
+    </nav>
+  </header>
+  <main>
+    {% include 'partials/flash.html' %}
+    {% block content %}{% endblock %}
+  </main>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

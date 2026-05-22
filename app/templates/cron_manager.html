@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Cron Manager</h2>
+<div class="card">
+  <p>Manage all daily generation schedules in one place. Timezone: <b>{{ tz_name }}</b>.</p>
+</div>
+
+<table>
+  <tr>
+    <th>Page</th>
+    <th>Status</th>
+    <th>Config</th>
+    <th>Next run(s)</th>
+    <th>Latest batch</th>
+    <th>Actions</th>
+  </tr>
+  {% for page in pages %}
+  {% set prof = profiles_by_page.get(page.id) %}
+  {% set run = latest_runs.get(page.id) %}
+  <tr>
+    <td>{{ page.name }}</td>
+    <td>
+      {% if prof and prof.active %}active{% elif prof %}disabled{% else %}not configured{% endif %}
+    </td>
+    <td>
+      {% if prof %}
+      reels/day {{ prof.videos_per_day }}, generate {{ prof.batch_time or '-' }}, publish slots {{ prof.publish_slots or '-' }}, auto {{ prof.auto_schedule }}
+      {% else %}
+      -
+      {% endif %}
+    </td>
+    <td>
+      {% if prof and next_runs.get(page.id) %}
+      {% for n in next_runs.get(page.id) %}{{ n }}<br/>{% endfor %}
+      {% else %}-{% endif %}
+    </td>
+    <td>
+      {% if run %}
+      #{{ run.id }} {{ run.status }}<br/>
+      started {{ run.started_at }}
+      {% else %}-{% endif %}
+    </td>
+    <td class="inline-actions">
+      <details>
+        <summary>Edit</summary>
+        <form method="post" action="/cron-manager/save" class="card">
+          <input type="hidden" name="page_id" value="{{ page.id }}" />
+          <label>Reels per day
+            <input type="number" min="1" max="20" name="videos_per_day" value="{{ prof.videos_per_day if prof else 1 }}" required />
+          </label>
+          <label>Generation execution times (comma HH:MM)
+            <input name="batch_time" value="{{ prof.batch_time if prof else '02:00' }}" required />
+          </label>
+          <label>Next-day publish slots (comma HH:MM)
+            <input name="publish_slots_csv" value="{{ prof.publish_slots if prof else '09:00,14:00,19:00' }}" required />
+          </label>
+          <label><input type="checkbox" name="auto_schedule" {% if (not prof) or prof.auto_schedule %}checked{% endif %} /> Auto-schedule to Facebook</label>
+          <label><input type="checkbox" name="active" {% if (not prof) or prof.active %}checked{% endif %} /> Enabled</label>
+          <button type="submit">Save</button>
+        </form>
+      </details>
+      {% if prof %}
+      <form method="post" action="/cron-manager/{{ page.id }}/toggle"><button type="submit">Enable/Disable</button></form>
+      <form method="post" action="/cron-manager/{{ page.id }}/delete" onsubmit="return confirm('Delete schedule for this page?')"><button type="submit" class="danger">Delete</button></form>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

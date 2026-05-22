@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Logs</h2>
+<div class="grid two">
+  <div class="card">
+    <h3>Recent app logs (DB)</h3>
+    <pre class="logbox">{% for x in recent %}{{x.created_at}} | {{x.level}} | {{x.event}} | {{x.message}}
+{% endfor %}</pre>
+  </div>
+  <div class="card">
+    <h3>Recent errors</h3>
+    <pre class="logbox">{% for x in errors %}{{x.created_at}} | {{x.event}} | {{x.message}}
+{% endfor %}</pre>
+  </div>
+</div>
+<div class="grid two">
+  <div class="card">
+    <h3>Generation logs</h3>
+    <pre class="logbox">{% for x in generation %}{{x.created_at}} | {{x.event}} | {{x.message}}
+{% endfor %}</pre>
+  </div>
+  <div class="card">
+    <h3>Publish logs</h3>
+    <pre class="logbox">{% for x in publish %}{{x.created_at}} | {{x.event}} | {{x.message}}
+{% endfor %}</pre>
+  </div>
+</div>
+<div class="card">
+  <h3>Notifications log</h3>
+  <pre class="logbox">{% for n in notifications %}{{n.created_at}} | {{n.channel}} | {{n.status}} | {{n.message}}
+{% endfor %}</pre>
+</div>
+<div class="card">
+  <h3>data/logs/app.log tail</h3>
+  <pre class="logbox">{{ file_tail }}</pre>
+</div>
+{% endblock %}

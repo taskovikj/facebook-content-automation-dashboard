@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Queue / Scheduled Posts</h2>
+
+<div class="card">
+  <h3>Schedule a generated reel</h3>
+  <form method="post" action="/queue/schedule" class="form-grid">
+    <label>Job
+      <select name="job_id" required>
+        {% for j in jobs %}
+          <option value="{{j.id}}">#{{j.id}} topic={{j.topic_id}} created={{j.created_at}}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <fieldset>
+      <legend>Pages</legend>
+      {% for p in pages %}
+        <label><input type="checkbox" name="page_ids" value="{{p.id}}" required /> {{ p.name }}</label><br />
+      {% endfor %}
+    </fieldset>
+
+    <label>Publish at (UTC)
+      <input type="datetime-local" name="publish_at" required />
+    </label>
+
+    <button type="submit">Schedule</button>
+  </form>
+</div>
+
+<form method="post" action="/queue/run-now"><button type="submit">Run publish check now</button></form>
+
+{% include 'partials/queue_table.html' %}
+{% endblock %}

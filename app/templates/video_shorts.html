@@ -1,0 +1,240 @@
+{% extends 'base.html' %}
+{% block content %}
+<section>
+  <h2>Video Shorts Generator</h2>
+  <p>Upload a video, transcribe captions, render portrait B&W output with logo, then preview/download.</p>
+
+  <div class="card">
+    <h3>Create</h3>
+    <p>Supported: mp4/mov/webm. Max: {{ max_upload_mb }}MB</p>
+    <input id="videoFile" type="file" accept="video/mp4,video/quicktime,video/webm" />
+    <div style="margin-top: 10px; display:flex; gap:10px;">
+      <button id="uploadBtn" type="button">Upload</button>
+      <button id="generateBtn" type="button" disabled>Generate</button>
+    </div>
+    <p id="statusText" style="margin-top: 10px; font-weight: 600;">Status: idle</p>
+    <p id="errorText" style="color:#b00020; white-space: pre-wrap;"></p>
+
+    <div id="originalWrap" style="display:none; margin-top: 12px;">
+      <h4>Uploaded video</h4>
+      <video id="originalVideo" controls style="width: 260px; max-width: 100%;"></video>
+    </div>
+
+    <div id="finalWrap" style="display:none; margin-top: 12px;">
+      <h4>Generated video</h4>
+      <video id="finalVideo" controls style="width: 260px; max-width: 100%;"></video>
+      <div style="margin-top: 8px;">
+        <a id="downloadLink" href="#" download>Download MP4</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top: 16px;">
+    <h3>Uploaded Raw Videos (inputs)</h3>
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Status</th><th>Source</th><th>Created</th><th>Actions</th></tr>
+      </thead>
+      <tbody id="rawRowsBody"></tbody>
+    </table>
+  </div>
+
+  <div class="card" style="margin-top: 16px;">
+    <h3>Generated Videos (outputs)</h3>
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Status</th><th>Source</th><th>Created</th><th>Actions</th></tr>
+      </thead>
+      <tbody id="generatedRowsBody"></tbody>
+    </table>
+  </div>
+</section>
+
+<script>
+(() => {
+  let currentId = null;
+  let pollTimer = null;
+
+  const el = {
+    file: document.getElementById('videoFile'),
+    uploadBtn: document.getElementById('uploadBtn'),
+    generateBtn: document.getElementById('generateBtn'),
+    status: document.getElementById('statusText'),
+    err: document.getElementById('errorText'),
+    originalWrap: document.getElementById('originalWrap'),
+    originalVideo: document.getElementById('originalVideo'),
+    finalWrap: document.getElementById('finalWrap'),
+    finalVideo: document.getElementById('finalVideo'),
+    downloadLink: document.getElementById('downloadLink'),
+    rawRowsBody: document.getElementById('rawRowsBody'),
+    generatedRowsBody: document.getElementById('generatedRowsBody'),
+  };
+
+  function setStatus(text){ el.status.textContent = `Status: ${text}`; }
+  function setError(text){ el.err.textContent = text || ''; }
+
+  async function fetchJson(url, opts){
+    const res = await fetch(url, opts);
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok){ throw new Error(data.detail || 'Request failed'); }
+    return data;
+  }
+
+  function bindRow(data){
+    currentId = data.id;
+    el.generateBtn.disabled = false;
+    setStatus(data.status || 'uploaded');
+    setError(data.error_message || '');
+    el.originalWrap.style.display = 'block';
+    el.originalVideo.src = data.original_preview_url || `/file?path=${encodeURIComponent(data.original_video_path)}`;
+
+    if(data.preview_url){
+      el.finalWrap.style.display = 'block';
+      el.finalVideo.src = data.preview_url;
+      el.downloadLink.href = data.download_url;
+    } else {
+      el.finalWrap.style.display = 'none';
+    }
+  }
+
+  function stopPoll(){
+    if(pollTimer){ clearInterval(pollTimer); pollTimer = null; }
+  }
+
+  async function loadRows(){
+    const rows = await fetchJson('/api/video-shorts');
+    el.rawRowsBody.innerHTML = '';
+    el.generatedRowsBody.innerHTML = '';
+
+    for(const r of rows){
+      if(!r.preview_url){
+        const rawTr = document.createElement('tr');
+        rawTr.innerHTML = `
+          <td>${r.id}</td>
+          <td>${r.status}</td>
+          <td>${r.source_filename || '-'}</td>
+          <td>${r.created_at || '-'}</td>
+          <td>
+            <button data-action="use" data-id="${r.id}">Use Raw</button>
+            <button data-action="generate" data-id="${r.id}">Generate</button>
+            <button data-action="delete" data-id="${r.id}" style="color:#b00020;">Delete</button>
+          </td>
+        `;
+        el.rawRowsBody.appendChild(rawTr);
+      }
+
+      if(r.preview_url){
+        const genTr = document.createElement('tr');
+        genTr.innerHTML = `
+          <td>${r.id}</td>
+          <td>${r.status}</td>
+          <td>${r.source_filename || '-'}</td>
+          <td>${r.created_at || '-'}</td>
+          <td>
+            <a href="${r.preview_url}" target="_blank">Preview</a>
+            <a href="${r.download_url}">Download</a>
+            <button data-action="delete" data-id="${r.id}" style="color:#b00020;">Delete</button>
+          </td>
+        `;
+        el.generatedRowsBody.appendChild(genTr);
+      }
+    }
+  }
+
+  function startPoll(){
+    stopPoll();
+    pollTimer = setInterval(async () => {
+      if(!currentId) return;
+      try {
+        const d = await fetchJson(`/api/video-shorts/${currentId}`);
+        setStatus(d.status);
+        setError(d.error_message || '');
+        if(d.preview_url){
+          el.finalWrap.style.display = 'block';
+          if(el.finalVideo.src !== d.preview_url){ el.finalVideo.src = d.preview_url; }
+          el.downloadLink.href = d.download_url;
+        }
+        if(['completed','failed'].includes(d.status)){
+          stopPoll();
+          el.generateBtn.disabled = false;
+          await loadRows();
+        }
+      } catch (e) {
+        setError(e.message);
+      }
+    }, 2500);
+  }
+
+  el.uploadBtn.addEventListener('click', async () => {
+    const f = el.file.files && el.file.files[0];
+    if(!f){ setError('Choose a video first.'); return; }
+    setError('');
+    setStatus('uploading');
+    el.generateBtn.disabled = true;
+    const fd = new FormData();
+    fd.append('file', f);
+    try {
+      const data = await fetchJson('/api/video-shorts/upload', { method: 'POST', body: fd });
+      bindRow(data);
+      await loadRows();
+    } catch (e) {
+      setStatus('failed');
+      setError(e.message);
+    }
+  });
+
+  el.generateBtn.addEventListener('click', async () => {
+    if(!currentId){ setError('Upload first or choose existing.'); return; }
+    el.generateBtn.disabled = true;
+    setError('');
+    setStatus('queued');
+    try {
+      await fetchJson(`/api/video-shorts/${currentId}/generate`, { method: 'POST' });
+      startPoll();
+      await loadRows();
+    } catch (e) {
+      el.generateBtn.disabled = false;
+      setStatus('failed');
+      setError(e.message);
+    }
+  });
+
+  async function onTableClick(ev){
+    const btn = ev.target.closest('button');
+    if(!btn) return;
+    const id = btn.dataset.id;
+    const action = btn.dataset.action;
+    try {
+      if(action === 'use'){
+        const d = await fetchJson(`/api/video-shorts/${id}`);
+        bindRow(d);
+      } else if(action === 'generate'){
+        currentId = Number(id);
+        setStatus('queued');
+        await fetchJson(`/api/video-shorts/${id}/generate`, { method: 'POST' });
+        startPoll();
+        await loadRows();
+      } else if(action === 'delete'){
+        if(!confirm(`Delete video #${id}? This removes uploaded + generated files.`)) return;
+        await fetchJson(`/api/video-shorts/${id}`, { method: 'DELETE' });
+        if(currentId === Number(id)){
+          currentId = null;
+          el.generateBtn.disabled = true;
+          el.originalWrap.style.display = 'none';
+          el.finalWrap.style.display = 'none';
+          setStatus('idle');
+        }
+        await loadRows();
+      }
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
+  el.rawRowsBody.addEventListener('click', onTableClick);
+  el.generatedRowsBody.addEventListener('click', onTableClick);
+
+  loadRows().catch((e)=>setError(e.message));
+})();
+</script>
+{% endblock %}

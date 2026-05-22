@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Settings</h2>
+<form method="post" action="/settings/save" class="card form-grid">
+  <label>App host <input name="app_host" value="{{ vals.app_host }}" /></label>
+  <label>App port <input name="app_port" value="{{ vals.app_port }}" /></label>
+  <label>App/user timezone (IANA, e.g. Europe/Berlin or UTC) <input name="app_timezone" value="{{ vals.app_timezone }}" /></label>
+  <label>OpenAI script model <input name="openai_script_model" value="{{ vals.openai_script_model }}" /></label>
+  <label>OpenAI script temperature <input name="openai_script_temperature" value="{{ vals.openai_script_temperature }}" /></label>
+  <label>Default script style <input name="default_script_style" value="{{ vals.default_script_style }}" /></label>
+  <label>Default tone <input name="default_tone" value="{{ vals.default_tone }}" /></label>
+  <label>TTS model <input name="tts_model" value="{{ vals.tts_model }}" /></label>
+  <label>TTS voice <input name="tts_voice" value="{{ vals.tts_voice }}" /></label>
+  <label>Transcription model <input name="transcription_model" value="{{ vals.transcription_model }}" /></label>
+  <label>Subtitle font size <input name="subtitle_font_size" value="{{ vals.subtitle_font_size }}" /></label>
+  <label>Subtitle vertical position <input name="subtitle_y" value="{{ vals.subtitle_y }}" /></label>
+  <label>Output resolution <input name="output_resolution" value="{{ vals.output_resolution }}" /></label>
+  <label>Low-topic threshold <input name="low_topic_threshold" value="{{ vals.low_topic_threshold }}" /></label>
+  <label>Generation cron expression <input name="generation_cron" value="{{ vals.generation_cron }}" /></label>
+  <label>Publish polling interval seconds <input name="publish_poll_interval_seconds" value="{{ vals.publish_poll_interval_seconds }}" /></label>
+  <label>Default reels per run <input name="default_generate_count" value="{{ vals.default_generate_count }}" /></label>
+  <label>Default publish times (comma separated) <input name="default_publish_times" value="{{ vals.default_publish_times }}" /></label>
+  <label>Telegram bot token <input type="password" name="telegram_bot_token" placeholder="Leave blank to keep current token" /></label>
+  <label>Telegram chat id <input type="password" name="telegram_chat_id" placeholder="Leave blank to keep current chat id" /></label>
+  <label>Timeout script sec <input name="job_timeout_script_sec" value="{{ vals.job_timeout_script_sec }}" /></label>
+  <label>Timeout tts sec <input name="job_timeout_tts_sec" value="{{ vals.job_timeout_tts_sec }}" /></label>
+  <label>Timeout transcription sec <input name="job_timeout_transcribe_sec" value="{{ vals.job_timeout_transcribe_sec }}" /></label>
+  <label>Timeout render sec <input name="job_timeout_render_sec" value="{{ vals.job_timeout_render_sec }}" /></label>
+  <label>Timeout publish sec <input name="job_timeout_publish_sec" value="{{ vals.job_timeout_publish_sec }}" /></label>
+  <label>Recover stale running jobs/batches after minutes <input name="recover_stale_minutes" value="{{ vals.recover_stale_minutes }}" /></label>
+  <label>Render preset (ultrafast/superfast/veryfast) <input name="render_preset" value="{{ vals.render_preset }}" /></label>
+  <label>Render CRF (higher=smaller/lower quality) <input name="render_crf" value="{{ vals.render_crf }}" /></label>
+  <label>Render FPS <input name="render_fps" value="{{ vals.render_fps }}" /></label>
+  <label>Render max threads <input name="render_max_threads" value="{{ vals.render_max_threads }}" /></label>
+  <button type="submit">Save settings</button>
+</form>
+{% endblock %}

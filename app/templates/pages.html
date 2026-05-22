@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Facebook Pages</h2>
+
+<form method="post" action="/pages/add" class="card form-grid">
+  <h3>Add page</h3>
+  <input name="name" placeholder="Display name" required />
+  <input name="page_id" placeholder="Page ID" required />
+  <input type="password" name="page_access_token" placeholder="Page access token" required />
+  <textarea name="notes" placeholder="Optional notes"></textarea>
+  <input type="password" name="openai_api_key" placeholder="Page OpenAI key (optional, leave blank to use source page or .env default)" />
+  <label>Use OpenAI key from another page
+    <select name="openai_key_source_page_id">
+      <option value="">-- none --</option>
+      {% for ap in all_pages %}<option value="{{ap.id}}">{{ap.name}}</option>{% endfor %}
+    </select>
+  </label>
+  <label><input type="checkbox" name="is_active" checked /> Active</label>
+  <button type="submit">Add page</button>
+</form>
+
+<table>
+  <tr><th>Name</th><th>Page ID</th><th>Active</th><th>OpenAI Source</th><th>Notes</th><th>Actions</th></tr>
+  {% for p in rows %}
+    <tr>
+      <td>{{ p.name }}</td>
+      <td>{{ p.page_id }}</td>
+      <td>{{ 'yes' if p.is_active else 'no' }}</td>
+      <td>{{ profiles[p.id].openai_key_source_page_id if p.id in profiles and profiles[p.id].openai_key_source_page_id else '-' }}</td>
+      <td>{{ p.notes or '-' }}</td>
+      <td class="inline-actions">
+        <details>
+          <summary>Edit</summary>
+          <form method="post" action="/pages/{{p.id}}/edit" class="card">
+            <input name="name" value="{{p.name}}" required />
+            <input name="page_id" value="{{p.page_id}}" required />
+            <input type="password" name="page_access_token" placeholder="Leave blank to keep current token" />
+            <textarea name="notes">{{p.notes or ''}}</textarea>
+            <input type="password" name="openai_api_key" placeholder="Leave blank to keep current page OpenAI key" />
+            <label>Use OpenAI key from another page
+              <select name="openai_key_source_page_id">
+                <option value="">-- none --</option>
+                {% for ap in all_pages %}
+                <option value="{{ap.id}}" {% if p.id in profiles and profiles[p.id].openai_key_source_page_id==ap.id %}selected{% endif %}>{{ap.name}}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label><input type="checkbox" name="is_active" {% if p.is_active %}checked{% endif %}/> Active</label>
+            <button type="submit">Save</button>
+          </form>
+        </details>
+        <form method="post" action="/pages/{{p.id}}/test"><button type="submit">Test Connection</button></form>
+        <form method="post" action="/pages/{{p.id}}/toggle"><button type="submit">Enable/Disable</button></form>
+        <form method="post" action="/pages/{{p.id}}/delete" onsubmit="return confirm('Delete page?')"><button type="submit" class="danger">Delete</button></form>
+      </td>
+    </tr>
+  {% endfor %}
+</table>
+{% endblock %}

@@ -1,0 +1,22 @@
+# Secrets
+.env
+
+# Runtime/generated
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.log
+nohup.out
+
+# Local env
+.venv/
+
+# Generated/content data
+/data/
+/temp/
+
+# OS/editor
+.DS_Store
+.vscode/
+.idea/

@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Topics</h2>
+
+<div class="grid two">
+  <form method="post" action="/topics/add-one" class="card">
+    <h3>Add one topic</h3>
+    <input name="topic_text" placeholder="Enter topic" required />
+    <button type="submit">Add topic</button>
+  </form>
+
+  <form method="post" action="/topics/add-many" class="card">
+    <h3>Paste many topics</h3>
+    {% include 'partials/topic_form.html' %}
+    <button type="submit">Add many</button>
+  </form>
+</div>
+
+<table>
+  <tr><th>ID</th><th>Topic</th><th>Status</th><th>Created</th><th>Used</th><th>Actions</th></tr>
+  {% for t in rows %}
+    <tr>
+      <td>{{ t.id }}</td>
+      <td>{{ t.topic_text }}</td>
+      <td>{{ t.status }}</td>
+      <td>{{ t.created_at }}</td>
+      <td>{{ t.used_at or '-' }}</td>
+      <td class="inline-actions">
+        <form method="post" action="/topics/{{t.id}}/set-status">
+          <select name="status">
+            {% for s in ['pending','used','failed','archived'] %}
+            <option value="{{s}}" {% if s==t.status %}selected{% endif %}>{{s}}</option>
+            {% endfor %}
+          </select>
+          <button type="submit">Set</button>
+        </form>
+        <form method="post" action="/topics/{{t.id}}/delete" onsubmit="return confirm('Delete topic?')"><button type="submit" class="danger">Delete</button></form>
+      </td>
+    </tr>
+  {% endfor %}
+</table>
+{% endblock %}

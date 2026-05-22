@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Stock Videos</h2>
+<form method="post" action="/assets/upload" enctype="multipart/form-data" class="card form-grid">
+  <input type="file" name="file" accept="video/mp4,video/*" required />
+  <button type="submit">Upload</button>
+</form>
+
+<table>
+  <tr><th>ID</th><th>Filename</th><th>Duration</th><th>Active</th><th>Actions</th></tr>
+  {% for a in rows %}
+    <tr>
+      <td>{{ a.id }}</td>
+      <td>{{ a.filename }}</td>
+      <td>{{ '%.2f'|format(a.duration_sec) }}s</td>
+      <td>{{ 'yes' if a.is_active else 'no' }}</td>
+      <td class="inline-actions">
+        <form method="post" action="/assets/{{a.id}}/toggle"><button type="submit">Activate/Deactivate</button></form>
+        <form method="post" action="/assets/{{a.id}}/delete" onsubmit="return confirm('Delete clip?')"><button type="submit" class="danger">Delete</button></form>
+      </td>
+    </tr>
+  {% endfor %}
+</table>
+{% endblock %}

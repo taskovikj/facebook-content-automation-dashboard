@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Page Profiles</h2>
+<div class="card">
+  <p>Per-page automation settings for daily batches and scheduling.</p>
+</div>
+<table>
+  <tr><th>Page</th><th>Current profile</th><th>Edit</th></tr>
+  {% for p in pages %}
+  {% set prof = (profiles|selectattr('page_id','equalto',p.id)|list|first) %}
+  <tr>
+    <td>{{p.name}}</td>
+    <td>
+      {% if prof %}
+      videos/day {{prof.videos_per_day}}, batch {{prof.batch_time}}, slots {{prof.publish_slots}}, style {{prof.script_style}}, tone {{prof.tone}}, dur {{prof.target_duration_sec}}, auto {{prof.auto_schedule}}
+      {% else %}
+      no profile yet
+      {% endif %}
+    </td>
+    <td>
+      <form method="post" action="/profiles/save" class="card">
+        <input type="hidden" name="page_id" value="{{p.id}}" />
+        <label>videos_per_day <input name="videos_per_day" value="{{ prof.videos_per_day if prof else 1 }}" /></label>
+        <label>batch_time(s) HH:MM (comma-separated) <input name="batch_time" value="{{ prof.batch_time if prof else '02:00' }}" /></label>
+        <label>publish_slots <input name="publish_slots" value="{{ prof.publish_slots if prof else '12:00' }}" /></label>
+        <label>script_style <input name="script_style" value="{{ prof.script_style if prof else 'engaging' }}" /></label>
+        <label>tone <input name="tone" value="{{ prof.tone if prof else 'neutral' }}" /></label>
+        <label>target_duration_sec <input name="target_duration_sec" value="{{ prof.target_duration_sec if prof else 35 }}" /></label>
+        <label><input type="checkbox" name="cta_enabled" {% if prof and prof.cta_enabled %}checked{% endif %}/> cta_enabled</label>
+        <label><input type="checkbox" name="auto_schedule" {% if (not prof) or prof.auto_schedule %}checked{% endif %}/> auto_schedule</label>
+        <label><input type="checkbox" name="active" {% if (not prof) or prof.active %}checked{% endif %}/> active</label>
+        <label>OpenAI API key (optional per-page)
+          <input type="password" name="openai_api_key" placeholder="Leave blank to keep current key" />
+        </label>
+        <label>Use OpenAI key from another page
+          <select name="openai_key_source_page_id">
+            <option value="">-- none --</option>
+            {% for ap in all_pages %}
+            <option value="{{ap.id}}" {% if prof and prof.openai_key_source_page_id==ap.id %}selected{% endif %}>{{ap.name}}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button type="submit">Save profile</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

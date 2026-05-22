@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Created Videos</h2>
+<table>
+<tr><th>ID</th><th>Page</th><th>Topic</th><th>Created</th><th>Duration</th><th>Status</th><th>Preview</th><th>Actions</th></tr>
+{% for row in rows %}
+{% set j = row.job %}
+<tr>
+  <td>{{j.id}}</td>
+  <td>{{ j.page.name if j.page else '-' }}</td>
+  <td>{{ j.topic.topic_text if j.topic else '-' }}</td>
+  <td>{{j.created_at}}</td>
+  <td>{{ '%.2f'|format(j.duration_sec or 0) }}s</td>
+  <td>{{row.status}}</td>
+  <td>{% if j.video_path %}<a target="_blank" href="/file?path={{j.video_path}}">open</a>{% else %}-{% endif %}</td>
+  <td class="inline-actions">
+    <form method="post" action="/library/{{j.id}}/publish-now">
+      <select name="page_id" required>{% for p in pages %}<option value="{{p.id}}">{{p.name}}</option>{% endfor %}</select>
+      <button type="submit">Publish now</button>
+    </form>
+    <form method="post" action="/library/{{j.id}}/reschedule">
+      <select name="page_id" required>{% for p in pages %}<option value="{{p.id}}">{{p.name}}</option>{% endfor %}</select>
+      <input type="datetime-local" name="publish_at" required />
+      <button type="submit">Reschedule</button>
+    </form>
+    <form method="post" action="/library/{{j.id}}/duplicate">
+      <select name="page_id" required>{% for p in pages %}<option value="{{p.id}}">{{p.name}}</option>{% endfor %}</select>
+      <button type="submit">Duplicate</button>
+    </form>
+    <form method="post" action="/library/{{j.id}}/delete" onsubmit="return confirm('Delete job?')"><button class="danger" type="submit">Delete</button></form>
+  </td>
+</tr>
+{% endfor %}
+</table>
+{% endblock %}

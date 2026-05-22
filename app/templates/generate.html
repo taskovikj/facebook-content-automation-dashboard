@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Generate reels</h2>
+
+<form method="post" action="/generate/schedule/save" class="card" id="schedule-form">
+  <h3>Daily automation schedule</h3>
+  <p>Generation time = when videos are created on the server. Publish times = when generated reels are scheduled on Facebook for the next day.</p>
+
+  <label>Page
+    <select name="page_id" id="schedule_page_id" required>
+      {% for p in pages %}
+      <option value="{{p.id}}">{{ p.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+
+  <label>Daily reel count
+    <input id="daily_reel_count" name="daily_reel_count" type="number" min="1" max="20" value="1" required />
+  </label>
+
+  <label>Daily generation execution time(s) ({{ defaults.app_timezone or 'app timezone' }}, comma-separated HH:MM)
+    <input id="generation_times" name="generation_times" placeholder="02:00 or 02:00,14:00" required />
+  </label>
+
+  <fieldset>
+    <legend>Next-day publish times per reel slot ({{ defaults.app_timezone or 'app timezone' }})</legend>
+    <div id="publish_slots_container"></div>
+    <small>If reel count increases, new slots are added. If count decreases, extra slots are truncated on save.</small>
+  </fieldset>
+
+  <label><input type="checkbox" name="auto_schedule" checked /> Auto-schedule generated reels</label>
+  <label><input type="checkbox" name="active" checked /> Profile active</label>
+  <button type="submit">Save daily schedule</button>
+</form>
+
+<form method="post" action="/generate/run" class="card">
+  <h3>Run now</h3>
+  <label>How many reels now
+    <input name="count" type="number" min="1" max="20" value="{{ defaults.default_generate_count }}" />
+  </label>
+
+  <fieldset>
+    <legend>Pages to queue to</legend>
+    {% for p in pages %}
+      <label><input type="checkbox" name="page_ids" value="{{p.id}}" /> {{ p.name }}</label><br />
+    {% endfor %}
+  </fieldset>
+
+  <label><input type="checkbox" name="auto_schedule" checked /> Auto-schedule after generation</label>
+  <label>Specific publish time (optional, interpreted as server local input)
+    <input type="datetime-local" name="publish_at" />
+  </label>
+  <button type="submit">Start generation</button>
+</form>
+
+<h3>Recent jobs</h3>
+<table>
+  <tr><th>ID</th><th>Status</th><th>Topic ID</th><th>Duration</th><th>Video</th><th>Error</th><th>Created</th></tr>
+  {% for j in jobs %}
+    <tr>
+      <td>{{ j.id }}</td><td>{{ j.status }}</td><td>{{ j.topic_id }}</td>
+      <td>{{ '%.2f'|format(j.duration_sec or 0) }}s</td>
+      <td>{% if j.video_path %}<a href="/file?path={{ j.video_path }}" target="_blank">open</a>{% else %}-{% endif %}</td>
+      <td>{{ j.error_message or '-' }}</td>
+      <td>{{ j.created_at }}</td>
+    </tr>
+  {% endfor %}
+</table>
+
+<script>
+(function(){
+  const countInput = document.getElementById('daily_reel_count');
+  const container = document.getElementById('publish_slots_container');
+  const pageSelect = document.getElementById('schedule_page_id');
+  const generationTimes = document.getElementById('generation_times');
+  const profileData = {
+    {% for p in pages %}
+    "{{ p.id }}": {
+      "videos_per_day": {{ profiles[p.id].videos_per_day if p.id in profiles else 1 }},
+      "batch_time": "{{ profiles[p.id].batch_time if p.id in profiles else '02:00' }}",
+      "publish_slots": "{{ profiles[p.id].publish_slots if p.id in profiles else '' }}"
+    },
+    {% endfor %}
+  };
+
+  function createSlotInput(i, value='') {
+    const wrap = document.createElement('label');
+    wrap.textContent = `Reel ${i+1} publish time (HH:MM)`;
+    const input = document.createElement('input');
+    input.type = 'time';
+    input.name = 'publish_slots';
+    input.step = '60';
+    if (value) input.value = value;
+    wrap.appendChild(input);
+    return wrap;
+  }
+
+  function syncSlots(seedValues) {
+    const n = Math.max(1, Math.min(parseInt(countInput.value || '1', 10), 20));
+    const existing = seedValues || Array.from(container.querySelectorAll('input[name="publish_slots"]')).map(x => x.value);
+    container.innerHTML = '';
+    for (let i = 0; i < n; i++) {
+      container.appendChild(createSlotInput(i, existing[i] || ''));
+    }
+  }
+
+  function loadPageProfile() {
+    const p = profileData[pageSelect.value] || { videos_per_day: 1, batch_time: '02:00', publish_slots: '' };
+    countInput.value = p.videos_per_day || 1;
+    generationTimes.value = p.batch_time || '02:00';
+    const slots = (p.publish_slots || '').split(',').map(x => x.trim()).filter(Boolean);
+    syncSlots(slots);
+  }
+
+  pageSelect.addEventListener('change', loadPageProfile);
+  countInput.addEventListener('input', () => syncSlots());
+  loadPageProfile();
+})();
+</script>
+{% endblock %}

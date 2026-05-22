@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="grid stats">
+  <div class="card"><b>Active pages</b><span>{{ stats.active_pages }}</span></div>
+  <div class="card"><b>Pending topics</b><span>{{ stats.pending_topics }}</span></div>
+  <div class="card"><b>Stock clips</b><span>{{ stats.stock_clips }}</span></div>
+  <div class="card"><b>Generated videos</b><span>{{ stats.generated_videos }}</span></div>
+  <div class="card"><b>Queued posts</b><span>{{ stats.queued_posts }}</span></div>
+  <div class="card"><b>Published posts</b><span>{{ stats.published_posts }}</span></div>
+  <div class="card"><b>Failed jobs</b><span>{{ stats.failed_jobs }}</span></div>
+</div>
+
+<div class="card">
+  <h3>Scheduler</h3>
+  <p>Next generation run: <b>{{ next_runs.generation }}</b></p>
+  <p>Next publish check: <b>{{ next_runs.publish }}</b></p>
+  {% if low_warning %}
+    <p class="warn">Low-topic warning: pending topics are below threshold ({{ low_threshold }}).</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h3>Setup readiness: <span class="status {{ readiness.status }}">{{ readiness.status }}</span></h3>
+  <div class="checklist">
+    {% for check in readiness.checks %}
+      <div class="check {{ check.status }}">
+        <b>{{ check.name }}</b>
+        <span>{{ check.detail }}</span>
+      </div>
+    {% endfor %}
+  </div>
+  <p><a href="/health" target="_blank">Open JSON health check</a></p>
+</div>
+
+<div class="card">
+  <h3>Recent jobs</h3>
+  <table>
+    <tr><th>ID</th><th>Status</th><th>Topic ID</th><th>Video</th><th>Created</th></tr>
+    {% for j in latest_jobs %}
+      <tr>
+        <td>{{ j.id }}</td>
+        <td>{{ j.status }}</td>
+        <td>{{ j.topic_id }}</td>
+        <td>
+          {% if j.video_path %}
+            <a href="/file?path={{ j.video_path }}" target="_blank">open</a>
+          {% else %}-{% endif %}
+        </td>
+        <td>{{ j.created_at }}</td>
+      </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+<table>
+  <tr><th>ID</th><th>Job</th><th>Page</th><th>Publish at</th><th>Status</th><th>Attempts</th><th>Meta post</th><th>Meta video</th><th>Error</th><th>Actions</th></tr>
+  {% for q in rows %}
+    <tr>
+      <td>{{ q.id }}</td>
+      <td>{{ q.job_id }}</td>
+      <td>{{ q.page.name }}</td>
+      <td>{{ q.publish_at }}</td>
+      <td>{{ q.status }}</td>
+      <td>{{ q.attempt_count }}</td>
+      <td>{{ q.meta_post_id or '-' }}</td>
+      <td>{{ q.meta_video_id or '-' }}</td>
+      <td>{{ q.error_message or '-' }}</td>
+      <td class="inline-actions">
+        <form method="post" action="/queue/{{q.id}}/publish-now"><button type="submit">Publish now</button></form>
+        <form method="post" action="/queue/{{q.id}}/retry"><button type="submit">Retry</button></form>
+        <form method="post" action="/queue/{{q.id}}/cancel"><button type="submit" class="danger">Cancel</button></form>
+      </td>
+    </tr>
+  {% endfor %}
+</table>

@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>Manual Generate</h2>
+<form method="post" action="/manual/generate" class="card">
+  <label>Page
+    <select name="page_id" required>{% for p in pages %}<option value="{{p.id}}">{{p.name}}</option>{% endfor %}</select>
+  </label>
+  <label>Custom topic (optional)
+    <textarea name="custom_topic" placeholder="Used for labeling/description."></textarea>
+  </label>
+  <label>Custom script (optional, skips topic-to-script generation)
+    <textarea name="custom_script" placeholder="Write your full narration script here..."></textarea>
+  </label>
+  <label>Custom description (optional)
+    <textarea name="custom_description" placeholder="Post caption/description override"></textarea>
+  </label>
+  <label>Override script style <input name="script_style" placeholder="used only when custom script is empty" /></label>
+  <label>Override tone <input name="tone" placeholder="optional" /></label>
+  <label>Override duration sec <input type="number" name="duration_sec" value="0" min="0" /></label>
+  <label>Schedule time if action=schedule <input type="datetime-local" name="schedule_at" /></label>
+  <label>Action
+    <select name="action">
+      <option value="draft">Save as draft</option>
+      <option value="publish_now">Publish now</option>
+      <option value="schedule">Schedule manually</option>
+    </select>
+  </label>
+  <button type="submit">Generate 1 video</button>
+</form>
+
+<div class="card">
+  <p>Preview flow: generate with action <b>Save as draft</b>, open video preview, then publish now or schedule from the table below.</p>
+</div>
+
+{% include 'partials/job_table.html' %}
+{% endblock %}
