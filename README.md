@@ -205,4 +205,4 @@ git diff --stat
 
 ## License
 
-No license file is included. Add one only if you own the code and want to define reuse terms for the public repository.
+MIT License.
